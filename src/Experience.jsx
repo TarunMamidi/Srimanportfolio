@@ -31,7 +31,7 @@ export default function Experience({ progress }) {
     // BRIGHTNESS SETTINGS
     // =====================================
 
-    const PHOTO_BRIGHTNESS = 1.65;
+    const PHOTO_BRIGHTNESS = 2.2;
     const PHOTO_DARKNESS = 0;
 
     const SPHERE_PARTICLE_SIZE = mobile
@@ -113,12 +113,12 @@ export default function Experience({ progress }) {
     );
 
     gradient.addColorStop(
-      0.45,
+      0.78,
       "rgba(255,255,255,1)"
     );
 
     gradient.addColorStop(
-      0.75,
+      0.94,
       "rgba(255,255,255,0.85)"
     );
 
@@ -264,7 +264,7 @@ export default function Experience({ progress }) {
 
       photoParticleSize =
         (portraitWidth / canvas.width) *
-        1.55;
+        (width <= 768 ? 2.65 : 2.35);
 
       // Remove previous particles on resize.
 
@@ -324,7 +324,7 @@ export default function Experience({ progress }) {
             (r + g + b) / 3;
 
           if (
-            brightness < 0.008 ||
+            brightness < 0.002 ||
             alpha < 0.1
           ) {
             continue;
