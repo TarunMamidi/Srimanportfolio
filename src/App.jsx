@@ -515,28 +515,45 @@ export default function App() {
       ty = limit(e.clientY / window.innerHeight * 2 - 1);
     };
     const reset = () => { tx = 0; ty = 0; };
+    let lastOrientation = 0;
     const tilt = (e) => {
-      if (e.beta == null || e.gamma == null) return;
+      if (!Number.isFinite(e.beta) || !Number.isFinite(e.gamma)) return;
+      lastOrientation = performance.now();
       if (baseBeta === null) { baseBeta = e.beta; baseGamma = e.gamma; }
-      tx = limit((e.gamma - baseGamma) / 20);
-      ty = limit((e.beta - baseBeta) / 20);
+      const delta = (a, b) => ((a - b + 540) % 360) - 180;
+      const gx = delta(e.gamma, baseGamma);
+      const gy = delta(e.beta, baseBeta);
+      const angle = (window.screen.orientation?.angle ?? window.orientation ?? 0) * Math.PI / 180;
+      tx = limit((gx * Math.cos(angle) + gy * Math.sin(angle)) / 12);
+      ty = limit((gy * Math.cos(angle) - gx * Math.sin(angle)) / 12);
     };
+    const motion = (e) => {
+      if (lastOrientation && performance.now() - lastOrientation < 1000) return;
+      const g = e.accelerationIncludingGravity;
+      if (!g || !Number.isFinite(g.x) || !Number.isFinite(g.y) || !Number.isFinite(g.z)) return;
+      const sign = /Android/i.test(navigator.userAgent) ? -1 : 1;
+      tilt({ beta: Math.atan2(sign * g.y, Math.hypot(g.x, g.z)) * 180 / Math.PI,
+             gamma: Math.atan2(sign * g.x, Math.hypot(g.y, g.z)) * 180 / Math.PI });
+      lastOrientation = 0;
+    };
+    const recalibrate = () => { baseBeta = null; baseGamma = null; reset(); };
     const enable = async () => {
       try {
-        const Sensor = window.DeviceOrientationEvent;
-        if (typeof Sensor?.requestPermission === "function") {
-          if (await Sensor.requestPermission() !== "granted") return;
-        }
-        if (!disposed) window.addEventListener("deviceorientation", tilt, { passive: true });
-      } catch (error) { console.warn("Motion sensor unavailable", error); }
+        const requests = [window.DeviceOrientationEvent, window.DeviceMotionEvent]
+          .filter(Sensor => typeof Sensor?.requestPermission === "function")
+          .map(Sensor => Sensor.requestPermission());
+        await Promise.allSettled(requests);
+      } catch (error) { console.warn("Motion sensor permission", error); }
     };
-    const permissionRequired = mobile && typeof window.DeviceOrientationEvent?.requestPermission === "function";
-    if (mobile) {
-      if (permissionRequired) window.addEventListener("click", enable, { once: true });
-      else enable();
-    } else {
-      window.addEventListener("pointermove", move, { passive: true });
-      document.addEventListener("pointerleave", reset);
+    // Listen immediately, even if the browser reports a fine pointer.
+    window.addEventListener("deviceorientation", tilt, { passive: true });
+    window.addEventListener("devicemotion", motion, { passive: true });
+    window.addEventListener("orientationchange", recalibrate);
+    window.addEventListener("pointermove", move, { passive: true });
+    document.addEventListener("pointerleave", reset);
+    if (typeof window.DeviceOrientationEvent?.requestPermission === "function" ||
+        typeof window.DeviceMotionEvent?.requestPermission === "function") {
+      window.addEventListener("click", enable);
     }
     const animate = () => {
       frame = requestAnimationFrame(animate);
@@ -547,13 +564,13 @@ export default function App() {
     };
     // Individual transform properties preserve GSAP's existing transforms.
     const applyMotion = () => {
-      const dx = x * 9, dy = y * 7;
-      layer.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.045)`;
+      const dx = x * (mobile ? 18 : 9), dy = y * (mobile ? 14 : 7);
+      layer.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.10)`;
       if (mono) mono.style.transform = layer.style.transform;
-      if (canvas) canvas.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.045)`;
+      if (canvas) canvas.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.10)`;
       photos.forEach((photo) => {
-        photo.style.translate = `${x * 4}px ${y * 3}px`;
-        photo.style.scale = "1.06";
+        photo.style.translate = `${x * (mobile ? 8 : 4)}px ${y * (mobile ? 6 : 3)}px`;
+        photo.style.scale = "1.10";
       });
     };
     applyMotion();
@@ -563,6 +580,8 @@ export default function App() {
       cancelAnimationFrame(frame);
       window.removeEventListener("click", enable);
       window.removeEventListener("deviceorientation", tilt);
+      window.removeEventListener("devicemotion", motion);
+      window.removeEventListener("orientationchange", recalibrate);
       window.removeEventListener("pointermove", move);
       document.removeEventListener("pointerleave", reset);
       layers.forEach((element) => {
