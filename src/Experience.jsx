@@ -31,7 +31,7 @@ export default function Experience({ progress }) {
     // BRIGHTNESS SETTINGS
     // =====================================
 
-    const PHOTO_BRIGHTNESS = 2.2;
+    const PHOTO_BRIGHTNESS = 1.65;
     const PHOTO_DARKNESS = 0;
 
     const SPHERE_PARTICLE_SIZE = mobile
@@ -70,7 +70,7 @@ export default function Experience({ progress }) {
     renderer.setPixelRatio(
       Math.min(
         window.devicePixelRatio,
-        mobile ? 1 : 1.5
+        mobile ? 1.25 : 1.75
       )
     );
 
@@ -113,13 +113,13 @@ export default function Experience({ progress }) {
     );
 
     gradient.addColorStop(
-      0.65,
+      0.45,
       "rgba(255,255,255,1)"
     );
 
     gradient.addColorStop(
-      0.85,
-      "rgba(255,255,255,0.7)"
+      0.75,
+      "rgba(255,255,255,0.85)"
     );
 
     gradient.addColorStop(
@@ -199,7 +199,7 @@ export default function Experience({ progress }) {
         document.createElement("canvas");
 
       const density =
-        width <= 768 ? 30000 : 65000;
+        width <= 768 ? 65000 : 110000;
 
       canvas.width = Math.max(
         1,
@@ -264,7 +264,7 @@ export default function Experience({ progress }) {
 
       photoParticleSize =
         (portraitWidth / canvas.width) *
-        1.65;
+        1.55;
 
       // Remove previous particles on resize.
 
@@ -320,8 +320,13 @@ export default function Experience({ progress }) {
           const alpha =
             pixels[index + 3] / 255;
 
+          const brightness =
+            (r + g + b) / 3;
 
-          if (alpha < 0.1) {
+          if (
+            brightness < 0.008 ||
+            alpha < 0.1
+          ) {
             continue;
           }
 
@@ -786,8 +791,6 @@ export default function Experience({ progress }) {
         const morphProgress =
           smooth(0.29, 0.39, p);
 
-
-
         const dissolve =
           smooth(0.44, 0.50, p);
 
@@ -1191,7 +1194,7 @@ export default function Experience({ progress }) {
       renderer.setPixelRatio(
         Math.min(
           window.devicePixelRatio,
-          width <= 768 ? 1 : 1.5
+          width <= 768 ? 1.25 : 1.75
         )
       );
 
