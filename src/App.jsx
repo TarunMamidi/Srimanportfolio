@@ -28,6 +28,13 @@ const projects = [
   },
 ];
 
+const GALLERY_START = 0.54;
+const GALLERY_END = 0.63;
+const SCROLL_SCREENS = Math.max(7, 7 + (projects.length - 2) * 2);
+const getProjectProgress = (index) =>
+  GALLERY_START + (index / Math.max(1, projects.length - 1)) *
+    (GALLERY_END - GALLERY_START);
+
 const chapters = [
   "Introduction",
   "Digital Identity",
@@ -66,6 +73,7 @@ export default function App() {
     // Keep the stage fixed; only the document scrolls.
     const mobile = window.matchMedia("(pointer: coarse)").matches;
     root.current.classList.toggle("native-fixed-stage", mobile);
+    if (mobile) root.current.style.height = `${(SCROLL_SCREENS + 1) * 100}lvh`;
     let lastWidth = window.innerWidth;
     const refreshLayout = () => {
       if (mobile && window.innerWidth === lastWidth) return;
@@ -90,6 +98,7 @@ export default function App() {
     gsap.ticker.add(tick);
 
     let currentChapter = -1;
+    let currentProject = -1;
 
     const ctx = gsap.context(() => {
       const timeline = gsap.timeline({
@@ -101,6 +110,14 @@ export default function App() {
           const p = timeline.progress();
 
           progress.current = p;
+
+          const galleryProgress = gsap.utils.clamp(0, 1,
+            (p - GALLERY_START) / (GALLERY_END - GALLERY_START));
+          const nextProject = Math.round(galleryProgress * Math.max(0, projects.length - 1));
+          if (nextProject !== currentProject) {
+            currentProject = nextProject;
+            setSelected(nextProject);
+          }
 
           const next =
             p < 0.16 ? 0 :
@@ -122,7 +139,7 @@ export default function App() {
         scrollTrigger: {
         trigger: mobile ? root.current : stage.current,
         start: "top top",
-        end: () => "+=" + (mobile ? Math.max(1, root.current.offsetHeight - document.documentElement.clientHeight) : stage.current.offsetHeight * 7),
+        end: () => "+=" + (mobile ? Math.max(1, root.current.offsetHeight - document.documentElement.clientHeight) : stage.current.offsetHeight * SCROLL_SCREENS),
         pin: !mobile,
         pinSpacing: !mobile,
         pinType: "fixed",
@@ -463,6 +480,7 @@ export default function App() {
     return () => {
       clearTimeout(timeout);
       window.removeEventListener("resize", refreshLayout);
+      if (root.current && mobile) root.current.style.removeProperty("height");
 
       image.onload = null;
       image.onerror = null;
@@ -477,12 +495,88 @@ export default function App() {
     };
   }, []);
 
+  // Independent parallax layer: does not overwrite GSAP image transforms.
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const layer = stage.current?.querySelector(".studio");
+    if (!layer) return;
+    const mono = stage.current.querySelector(".mono-image-wrapper");
+    const canvas = stage.current.querySelector(".webgl-canvas");
+    const photos = Array.from(stage.current.querySelectorAll(".gallery-card img, .eye-image, .colour-portrait"));
+    const layers = [layer, mono, canvas, ...photos].filter(Boolean);
+    const mobile = window.matchMedia("(pointer: coarse)").matches;
+    let x = 0, y = 0, tx = 0, ty = 0, frame = 0;
+    let baseBeta = null, baseGamma = null;
+    let disposed = false;
+    const limit = (v) => Math.max(-1, Math.min(1, v));
+    const move = (e) => {
+      if (e.pointerType === "touch") return;
+      tx = limit(e.clientX / window.innerWidth * 2 - 1);
+      ty = limit(e.clientY / window.innerHeight * 2 - 1);
+    };
+    const reset = () => { tx = 0; ty = 0; };
+    const tilt = (e) => {
+      if (e.beta == null || e.gamma == null) return;
+      if (baseBeta === null) { baseBeta = e.beta; baseGamma = e.gamma; }
+      tx = limit((e.gamma - baseGamma) / 20);
+      ty = limit((e.beta - baseBeta) / 20);
+    };
+    const enable = async () => {
+      try {
+        const Sensor = window.DeviceOrientationEvent;
+        if (typeof Sensor?.requestPermission === "function") {
+          if (await Sensor.requestPermission() !== "granted") return;
+        }
+        if (!disposed) window.addEventListener("deviceorientation", tilt, { passive: true });
+      } catch (error) { console.warn("Motion sensor unavailable", error); }
+    };
+    const permissionRequired = mobile && typeof window.DeviceOrientationEvent?.requestPermission === "function";
+    if (mobile) {
+      if (permissionRequired) window.addEventListener("click", enable, { once: true });
+      else enable();
+    } else {
+      window.addEventListener("pointermove", move, { passive: true });
+      document.addEventListener("pointerleave", reset);
+    }
+    const animate = () => {
+      frame = requestAnimationFrame(animate);
+      if (Math.abs(tx - x) < 0.001 && Math.abs(ty - y) < 0.001) return;
+      x += (tx - x) * 0.075;
+      y += (ty - y) * 0.075;
+      applyMotion();
+    };
+    // Individual transform properties preserve GSAP's existing transforms.
+    const applyMotion = () => {
+      const dx = x * 9, dy = y * 7;
+      layer.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.045)`;
+      if (mono) mono.style.transform = layer.style.transform;
+      if (canvas) canvas.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.045)`;
+      photos.forEach((photo) => {
+        photo.style.translate = `${x * 4}px ${y * 3}px`;
+        photo.style.scale = "1.06";
+      });
+    };
+    applyMotion();
+    animate();
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(frame);
+      window.removeEventListener("click", enable);
+      window.removeEventListener("deviceorientation", tilt);
+      window.removeEventListener("pointermove", move);
+      document.removeEventListener("pointerleave", reset);
+      layers.forEach((element) => {
+        if (photos.includes(element)) {
+          element.style.removeProperty("translate");
+          element.style.removeProperty("scale");
+        } else element.style.removeProperty("transform");
+      });
+    };
+  }, []);
+
   const changeProject = (direction) => {
-    setSelected(
-      (previous) =>
-        (previous + direction + projects.length) %
-        projects.length
-    );
+    const next = Math.max(0, Math.min(projects.length - 1, selected + direction));
+    goTo(getProjectProgress(next));
   };
 
   return (
@@ -711,17 +805,19 @@ export default function App() {
 
             <button
               aria-label="Previous project"
+              disabled={selected === 0}
               onClick={() => changeProject(-1)}
             >
               ←
             </button>
 
             <span>
-              0{selected + 1} / 0{projects.length}
+              {String(selected + 1).padStart(2, "0")} / {String(projects.length).padStart(2, "0")}
             </span>
 
             <button
               aria-label="Next project"
+              disabled={selected === projects.length - 1}
               onClick={() => changeProject(1)}
             >
               →
