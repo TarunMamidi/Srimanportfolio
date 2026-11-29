@@ -70,7 +70,7 @@ export default function Experience({ progress }) {
     renderer.setPixelRatio(
       Math.min(
         window.devicePixelRatio,
-        mobile ? 1.25 : 1.75
+        mobile ? 1 : 1.5
       )
     );
 
@@ -199,7 +199,7 @@ export default function Experience({ progress }) {
         document.createElement("canvas");
 
       const density =
-        width <= 768 ? 65000 : 110000;
+        width <= 768 ? 22000 : 55000;
 
       canvas.width = Math.max(
         1,
@@ -264,7 +264,7 @@ export default function Experience({ progress }) {
 
       photoParticleSize =
         (portraitWidth / canvas.width) *
-        (width <= 768 ? 2.65 : 2.35);
+        2.95;
 
       // Remove previous particles on resize.
 
@@ -320,13 +320,8 @@ export default function Experience({ progress }) {
           const alpha =
             pixels[index + 3] / 255;
 
-          const brightness =
-            (r + g + b) / 3;
 
-          if (
-            brightness < 0.002 ||
-            alpha < 0.1
-          ) {
+          if (alpha < 0.1) {
             continue;
           }
 
@@ -493,6 +488,18 @@ export default function Experience({ progress }) {
           sizeAttenuation: true,
           toneMapped: false,
         });
+
+      // Solid square tiles in the portrait, round dots in the sphere.
+      const roundness = { value: 0 };
+      particleMaterial.userData.roundness = roundness;
+      particleMaterial.onBeforeCompile = (shader) => {
+        shader.uniforms.uRoundness = roundness;
+        shader.fragmentShader = 'uniform float uRoundness;\n' + shader.fragmentShader;
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <map_particle_fragment>',
+          '#include <map_particle_fragment>\n diffuseColor.a = mix(opacity, diffuseColor.a, uRoundness);'
+        );
+      };
 
       particles = new THREE.Points(
         geometry,
@@ -790,6 +797,8 @@ export default function Experience({ progress }) {
 
         const morphProgress =
           smooth(0.29, 0.39, p);
+
+        particleMaterial.userData.roundness.value = smooth(0.29, 0.37, p);
 
         const dissolve =
           smooth(0.44, 0.50, p);
@@ -1194,7 +1203,7 @@ export default function Experience({ progress }) {
       renderer.setPixelRatio(
         Math.min(
           window.devicePixelRatio,
-          width <= 768 ? 1.25 : 1.75
+          width <= 768 ? 1 : 1.5
         )
       );
 
