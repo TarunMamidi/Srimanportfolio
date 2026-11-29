@@ -28,11 +28,11 @@ export default function Experience({ progress }) {
     ).matches;
 
     // =====================================
-    // BRIGHTNESS AND PARTICLE SETTINGS
+    // BRIGHTNESS SETTINGS
     // =====================================
 
     const PHOTO_BRIGHTNESS = 1.65;
-    const PHOTO_COVERAGE = 2.1;
+    const PHOTO_DARKNESS = 0;
 
     const SPHERE_PARTICLE_SIZE = mobile
       ? 0.045
@@ -81,7 +81,9 @@ export default function Experience({ progress }) {
     );
 
     renderer.setClearColor(0x000000, 0);
+
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+
     renderer.toneMapping = THREE.NoToneMapping;
 
     host.appendChild(renderer.domElement);
@@ -127,7 +129,9 @@ export default function Experience({ progress }) {
 
     textureContext.fillStyle = gradient;
 
-    textureContext.fillRect(0, 0, 64, 64);
+    textureContext.fillRect(
+      0, 0, 64, 64
+    );
 
     const particleTexture =
       new THREE.CanvasTexture(textureCanvas);
@@ -199,7 +203,9 @@ export default function Experience({ progress }) {
 
       canvas.width = Math.max(
         1,
-        Math.round(Math.sqrt(density * aspect))
+        Math.round(
+          Math.sqrt(density * aspect)
+        )
       );
 
       canvas.height = Math.max(
@@ -207,11 +213,15 @@ export default function Experience({ progress }) {
         Math.round(canvas.width / aspect)
       );
 
-      const context = canvas.getContext("2d", {
-        willReadFrequently: true,
-      });
+      const context = canvas.getContext(
+        "2d",
+        {
+          willReadFrequently: true,
+        }
+      );
 
       context.imageSmoothingEnabled = true;
+
       context.imageSmoothingQuality = "high";
 
       const cover = Math.max(
@@ -243,19 +253,18 @@ export default function Experience({ progress }) {
       portraitHeight =
         2 *
         Math.tan(
-          THREE.MathUtils.degToRad(camera.fov / 2)
+          THREE.MathUtils.degToRad(
+            camera.fov / 2
+          )
         ) *
         camera.position.z;
 
       portraitWidth =
         portraitHeight * aspect;
 
-      // Increased coverage reduces dark gaps
-      // between neighbouring particles.
-
       photoParticleSize =
         (portraitWidth / canvas.width) *
-        PHOTO_COVERAGE;
+        1.55;
 
       // Remove previous particles on resize.
 
@@ -267,6 +276,7 @@ export default function Experience({ progress }) {
         if (!object) continue;
 
         scene.remove(object);
+
         object.geometry.dispose();
         object.material.dispose();
       }
@@ -290,8 +300,16 @@ export default function Experience({ progress }) {
       // GENERATE FULLSCREEN PARTICLES
       // ===================================
 
-      for (let y = 0; y < canvas.height; y++) {
-        for (let x = 0; x < canvas.width; x++) {
+      for (
+        let y = 0;
+        y < canvas.height;
+        y++
+      ) {
+        for (
+          let x = 0;
+          x < canvas.width;
+          x++
+        ) {
           const index =
             (y * canvas.width + x) * 4;
 
@@ -313,16 +331,26 @@ export default function Experience({ progress }) {
           }
 
           const px =
-            ((x + 0.5) / canvas.width - 0.5) *
+            (
+              (x + 0.5) / canvas.width -
+              0.5
+            ) *
             portraitWidth;
 
           const py =
-            (0.5 - (y + 0.5) / canvas.height) *
+            (
+              0.5 -
+              (y + 0.5) / canvas.height
+            ) *
             portraitHeight;
 
           const pz = 0;
 
-          positions.push(px, py, pz);
+          positions.push(
+            px,
+            py,
+            pz
+          );
 
           scattered.push(
             px + (Math.random() - 0.5) * 14,
@@ -330,9 +358,7 @@ export default function Experience({ progress }) {
             (Math.random() - 0.5) * 8
           );
 
-          // =================================
-          // ENHANCED ORIGINAL PHOTO COLOURS
-          // =================================
+          // Preserve original photograph colours.
 
           colour.setRGB(
             r,
@@ -341,14 +367,9 @@ export default function Experience({ progress }) {
             THREE.SRGBColorSpace
           );
 
-          // Increase brightness while preserving
-          // the original colour relationships.
-
           colour.multiplyScalar(
             PHOTO_BRIGHTNESS
           );
-
-          // Prevent excessive colour clipping.
 
           const peak = Math.max(
             1,
@@ -377,7 +398,9 @@ export default function Experience({ progress }) {
         portraitPositions.length / 3;
 
       spherePositions =
-        new Float32Array(particleCount * 3);
+        new Float32Array(
+          particleCount * 3
+        );
 
       particleDelays =
         new Float32Array(particleCount);
@@ -391,15 +414,22 @@ export default function Experience({ progress }) {
 
       const sphereRadius = 3.15;
 
-      for (let i = 0; i < particleCount; i++) {
+      for (
+        let i = 0;
+        i < particleCount;
+        i++
+      ) {
         const y =
-          1 - (2 * (i + 0.5)) / particleCount;
+          1 -
+          (2 * (i + 0.5)) /
+          particleCount;
 
         const radius = Math.sqrt(
           Math.max(0, 1 - y * y)
         );
 
         const angle = goldenAngle * i;
+
         const j = i * 3;
 
         spherePositions[j] =
@@ -432,9 +462,13 @@ export default function Experience({ progress }) {
       geometry.setAttribute(
         "position",
         new THREE.BufferAttribute(
-          new Float32Array(scatteredPositions),
+          new Float32Array(
+            scatteredPositions
+          ),
           3
-        ).setUsage(THREE.DynamicDrawUsage)
+        ).setUsage(
+          THREE.DynamicDrawUsage
+        )
       );
 
       geometry.setAttribute(
@@ -447,14 +481,12 @@ export default function Experience({ progress }) {
 
       particleMaterial =
         new THREE.PointsMaterial({
-          color: 0xffffff,
           size: photoParticleSize,
           map: particleTexture,
           vertexColors: true,
           transparent: true,
           opacity: 0,
 
-          // Preserve natural photograph colours.
           blending: THREE.NormalBlending,
 
           depthWrite: false,
@@ -468,6 +500,7 @@ export default function Experience({ progress }) {
       );
 
       particles.frustumCulled = false;
+
       particles.visible = false;
 
       scene.add(particles);
@@ -483,18 +516,34 @@ export default function Experience({ progress }) {
 
       const nodeIndices = [];
 
-      for (let i = 0; i < nodeCount; i++) {
+      for (
+        let i = 0;
+        i < nodeCount;
+        i++
+      ) {
         nodeIndices.push(
           Math.floor(
-            (i * particleCount) / nodeCount
+            (i * particleCount) /
+            nodeCount
           )
         );
       }
 
-      for (let i = 0; i < nodeCount; i++) {
-        for (let j = i + 1; j < nodeCount; j++) {
-          const a = nodeIndices[i] * 3;
-          const b = nodeIndices[j] * 3;
+      for (
+        let i = 0;
+        i < nodeCount;
+        i++
+      ) {
+        for (
+          let j = i + 1;
+          j < nodeCount;
+          j++
+        ) {
+          const a =
+            nodeIndices[i] * 3;
+
+          const b =
+            nodeIndices[j] * 3;
 
           const dx =
             spherePositions[a] -
@@ -539,7 +588,9 @@ export default function Experience({ progress }) {
         new THREE.BufferAttribute(
           connectionPositions,
           3
-        ).setUsage(THREE.DynamicDrawUsage)
+        ).setUsage(
+          THREE.DynamicDrawUsage
+        )
       );
 
       neuralMaterial =
@@ -559,6 +610,7 @@ export default function Experience({ progress }) {
         );
 
       neuralLines.frustumCulled = false;
+
       neuralLines.visible = false;
 
       scene.add(neuralLines);
@@ -580,7 +632,9 @@ export default function Experience({ progress }) {
         new THREE.BufferAttribute(
           signalPositions,
           3
-        ).setUsage(THREE.DynamicDrawUsage)
+        ).setUsage(
+          THREE.DynamicDrawUsage
+        )
       );
 
       signalMaterial =
@@ -602,6 +656,7 @@ export default function Experience({ progress }) {
       );
 
       signalPoints.frustumCulled = false;
+
       signalPoints.visible = false;
 
       scene.add(signalPoints);
@@ -665,7 +720,10 @@ export default function Experience({ progress }) {
 
       const time = reducedMotion
         ? 0
-        : (performance.now() - startTime) / 1000;
+        : (
+            performance.now() -
+            startTime
+          ) / 1000;
 
       const p = clamp(
         Number(progress?.current) || 0
@@ -690,16 +748,35 @@ export default function Experience({ progress }) {
           opacity > 0.001;
 
         // ===============================
-        // PRESERVE PHOTO BRIGHTNESS
+        // CINEMATIC DARKNESS TRANSITION
         // ===============================
 
-        // No additional darkness or dimming.
-        // Keep the particle photograph bright.
+        // Gradually darken the photograph
+        // as the particles reconstruct it.
+
+        const darknessProgress =
+          smooth(0.18, 0.25, p);
+
+        // Restore brightness when the
+        // particles transform into a sphere.
+
+        const sphereReveal =
+          smooth(0.29, 0.39, p);
+
+        const cinematicBrightness = lerp(
+          1 - darknessProgress * PHOTO_DARKNESS,
+          1,
+          sphereReveal
+        );
+
+        // Darken RGB colours without
+        // changing their original hue.
 
         particleMaterial.color.setRGB(
-          1,
-          1,
-          1
+          cinematicBrightness,
+          cinematicBrightness,
+          cinematicBrightness,
+          THREE.SRGBColorSpace
         );
 
         particleMaterial.opacity = opacity;
@@ -730,13 +807,15 @@ export default function Experience({ progress }) {
           visibleHeight * camera.aspect;
 
         const isPortrait =
-          camera.aspect <= 1;
+          camera.aspect < 1;
 
         // ===============================
         // FULLSCREEN PHOTO SIZE
         // ===============================
 
         const portraitScale = 1;
+
+        // Maintain the enlarged photograph.
 
         const photoZoom = 1.12;
 
@@ -746,30 +825,42 @@ export default function Experience({ progress }) {
           visibleHeight / 8
         );
 
-        const sphereOffsetX = isPortrait
-          ? 0
-          : visibleWidth * 0.18;
+        const sphereOffsetX =
+          isPortrait
+            ? 0
+            : visibleWidth * 0.18;
 
-        const sphereOffsetY = isPortrait
-          ? visibleHeight * 0.14
-          : 0.15;
+        const sphereOffsetY =
+          isPortrait
+            ? visibleHeight * 0.12
+            : 0.15;
 
         // ===============================
         // SPHERE ROTATION
         // ===============================
 
         const rotation =
-          (time * 0.22 + pointer.x * 0.4) *
+          (
+            time * 0.22 +
+            pointer.x * 0.4
+          ) *
           morphProgress;
 
-        const cosY = Math.cos(rotation);
-        const sinY = Math.sin(rotation);
+        const cosY =
+          Math.cos(rotation);
+
+        const sinY =
+          Math.sin(rotation);
 
         const tilt =
-          (0.18 + pointer.y * 0.15) *
+          (
+            0.18 +
+            pointer.y * 0.15
+          ) *
           morphProgress;
 
         const cosX = Math.cos(tilt);
+
         const sinX = Math.sin(tilt);
 
         const positionAttribute =
@@ -867,7 +958,7 @@ export default function Experience({ progress }) {
             const targetZ =
               tiltedZ * sphereScale;
 
-            // Smooth curved particle trajectories.
+            // Smooth curved particle paths.
 
             const wave =
               Math.sin(morph * Math.PI);
@@ -925,8 +1016,7 @@ export default function Experience({ progress }) {
 
           positionAttribute.needsUpdate = true;
 
-          // Maintain the larger particles
-          // throughout the photograph scene.
+          // Maintain fullscreen particle size.
 
           particleMaterial.size = lerp(
             photoParticleSize * photoZoom,
@@ -941,9 +1031,15 @@ export default function Experience({ progress }) {
 
         const networkOpacity =
           smooth(0.365, 0.40, p) *
-          (1 - smooth(0.44, 0.48, p));
+          (
+            1 -
+            smooth(0.44, 0.48, p)
+          );
 
-        if (neuralLines && signalPoints) {
+        if (
+          neuralLines &&
+          signalPoints
+        ) {
           neuralLines.visible =
             networkOpacity > 0.001;
 
@@ -960,6 +1056,7 @@ export default function Experience({ progress }) {
             0.085 * sphereScale;
 
           if (neuralLines.visible) {
+
             for (
               let i = 0;
               i < connectionPairs.length;
@@ -969,6 +1066,7 @@ export default function Experience({ progress }) {
                 connectionPairs[i];
 
               const a = start * 3;
+
               const b = end * 3;
 
               const j = i * 6;
@@ -992,7 +1090,10 @@ export default function Experience({ progress }) {
                 currentPositions[b + 2];
 
               const signalProgress =
-                (time * 0.45 + i * 0.173) % 1;
+                (
+                  time * 0.45 +
+                  i * 0.173
+                ) % 1;
 
               const k = i * 3;
 
@@ -1033,19 +1134,26 @@ export default function Experience({ progress }) {
 
       camera.position.x +=
         (
-          pointer.x * 0.18 * pointerStrength -
+          pointer.x *
+          0.18 *
+          pointerStrength -
           camera.position.x
         ) * 0.035;
 
       camera.position.y +=
         (
-          pointer.y * 0.12 * pointerStrength -
+          pointer.y *
+          0.12 *
+          pointerStrength -
           camera.position.y
         ) * 0.035;
 
       camera.lookAt(0, 0, 0);
 
-      renderer.render(scene, camera);
+      renderer.render(
+        scene,
+        camera
+      );
     };
 
     animate();
@@ -1060,8 +1168,11 @@ export default function Experience({ progress }) {
     const resize = () => {
       if (disposed) return;
 
-      const width = host.clientWidth;
-      const height = host.clientHeight;
+      const width =
+        host.clientWidth;
+
+      const height =
+        host.clientHeight;
 
       if (!width || !height) return;
 
@@ -1075,7 +1186,8 @@ export default function Experience({ progress }) {
       lastWidth = width;
       lastHeight = height;
 
-      camera.aspect = width / height;
+      camera.aspect =
+        width / height;
 
       camera.updateProjectionMatrix();
 
@@ -1092,6 +1204,8 @@ export default function Experience({ progress }) {
         false
       );
 
+      // Rebuild for the new viewport.
+
       if (
         image.complete &&
         image.naturalWidth
@@ -1105,10 +1219,7 @@ export default function Experience({ progress }) {
 
     resizeObserver.observe(host);
 
-    window.addEventListener(
-      "resize",
-      resize
-    );
+
 
     resize();
 
@@ -1125,10 +1236,7 @@ export default function Experience({ progress }) {
 
       resizeObserver.disconnect();
 
-      window.removeEventListener(
-        "resize",
-        resize
-      );
+
 
       window.removeEventListener(
         "pointermove",

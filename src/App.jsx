@@ -10,6 +10,7 @@ gsap.registerPlugin(ScrollTrigger);
 
 ScrollTrigger.config({
   ignoreMobileResize: true,
+  autoRefreshEvents: "visibilitychange,DOMContentLoaded,load",
 });
 
 const projects = [
@@ -62,9 +63,20 @@ export default function App() {
   };
 
   useEffect(() => {
+    // Keep the stage fixed; only the document scrolls.
+    const mobile = window.matchMedia("(pointer: coarse)").matches;
+    root.current.classList.toggle("native-fixed-stage", mobile);
+    let lastWidth = window.innerWidth;
+    const refreshLayout = () => {
+      if (mobile && window.innerWidth === lastWidth) return;
+      lastWidth = window.innerWidth;
+      ScrollTrigger.refresh();
+    };
+    window.addEventListener("resize", refreshLayout);
     const lenis = new Lenis({
       duration: 1.5,
       smoothWheel: true,
+      syncTouch: false,
     });
 
     lenisRef.current = lenis;
@@ -108,15 +120,15 @@ export default function App() {
         },
 
         scrollTrigger: {
-        trigger: stage.current,
+        trigger: mobile ? root.current : stage.current,
         start: "top top",
-        end: "+=700%",
-        pin: true,
-        pinSpacing: true,
+        end: () => "+=" + (mobile ? Math.max(1, root.current.offsetHeight - document.documentElement.clientHeight) : stage.current.offsetHeight * 7),
+        pin: !mobile,
+        pinSpacing: !mobile,
         pinType: "fixed",
         scrub: 1.2,
         anticipatePin: 1,
-        invalidateOnRefresh: true,
+        invalidateOnRefresh: false,
       },
       });
 
@@ -334,14 +346,7 @@ export default function App() {
           65
         )
 
-        .to(
-          ".studio-image",
-          {
-            opacity: 0,
-            duration: 4,
-          },
-          71
-        )
+        .set(".studio-image", { opacity: 1 }, 73)
 
         .fromTo(
           ".portrait-scene",
@@ -457,6 +462,7 @@ export default function App() {
 
     return () => {
       clearTimeout(timeout);
+      window.removeEventListener("resize", refreshLayout);
 
       image.onload = null;
       image.onerror = null;
@@ -737,11 +743,9 @@ export default function App() {
 
           <div className="white-half">
 
-            <img
-              className="mono-portrait"
-              src="/images/portrait.png"
-              alt=""
-            />
+            <div className="mono-image-wrapper">
+              <img className="mono-portrait" src="/images/hero.png" alt="" />
+            </div>
 
             <div className="about-content">
 
