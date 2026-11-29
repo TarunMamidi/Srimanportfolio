@@ -23,7 +23,7 @@ const projects = [
   {
     title: "3T Studios",
     type: "Creative Development Studio",
-    image: "/images/hero.png",
+    image: "/images/3tstudios.png",
     url: "https://3tstudio.vercel.app/",
   },
 ];
@@ -948,7 +948,7 @@ export default function App() {
 
               <a
                 className="contact-link"
-                href="mailto:3tstudiosltd@gmail.com"
+                href="mailto:tarunmamidi8@gmail.com"
               >
                 Email ↗
               </a>
@@ -957,7 +957,7 @@ export default function App() {
 
             <a
               className="contact-button"
-              href="mailto:3tstudiosltd@gmail.com"
+              href="mailto:tarunmamidi8@gmail.com"
             >
               START A CONVERSATION ↗
             </a>
