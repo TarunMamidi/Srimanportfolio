@@ -113,13 +113,13 @@ export default function Experience({ progress }) {
     );
 
     gradient.addColorStop(
-      0.78,
+      0.65,
       "rgba(255,255,255,1)"
     );
 
     gradient.addColorStop(
-      0.94,
-      "rgba(255,255,255,0.85)"
+      0.85,
+      "rgba(255,255,255,0.7)"
     );
 
     gradient.addColorStop(
@@ -199,7 +199,7 @@ export default function Experience({ progress }) {
         document.createElement("canvas");
 
       const density =
-        width <= 768 ? 22000 : 55000;
+        width <= 768 ? 30000 : 65000;
 
       canvas.width = Math.max(
         1,
@@ -264,7 +264,7 @@ export default function Experience({ progress }) {
 
       photoParticleSize =
         (portraitWidth / canvas.width) *
-        2.95;
+        1.65;
 
       // Remove previous particles on resize.
 
@@ -488,18 +488,6 @@ export default function Experience({ progress }) {
           sizeAttenuation: true,
           toneMapped: false,
         });
-
-      // Solid square tiles in the portrait, round dots in the sphere.
-      const roundness = { value: 0 };
-      particleMaterial.userData.roundness = roundness;
-      particleMaterial.onBeforeCompile = (shader) => {
-        shader.uniforms.uRoundness = roundness;
-        shader.fragmentShader = 'uniform float uRoundness;\n' + shader.fragmentShader;
-        shader.fragmentShader = shader.fragmentShader.replace(
-          '#include <map_particle_fragment>',
-          '#include <map_particle_fragment>\n diffuseColor.a = mix(opacity, diffuseColor.a, uRoundness);'
-        );
-      };
 
       particles = new THREE.Points(
         geometry,
@@ -798,7 +786,7 @@ export default function Experience({ progress }) {
         const morphProgress =
           smooth(0.29, 0.39, p);
 
-        particleMaterial.userData.roundness.value = smooth(0.29, 0.37, p);
+
 
         const dissolve =
           smooth(0.44, 0.50, p);
