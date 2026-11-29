@@ -8,6 +8,10 @@ import "./App.css";
 
 gsap.registerPlugin(ScrollTrigger);
 
+ScrollTrigger.config({
+  ignoreMobileResize: true,
+});
+
 const projects = [
   {
     title: "Virtual OS",
@@ -43,10 +47,6 @@ export default function App() {
   const [loaded, setLoaded] = useState(false);
   const [selected, setSelected] = useState(0);
 
-  // =====================================
-  // NAVIGATION
-  // =====================================
-
   const goTo = (value) => {
     const trigger = triggerRef.current;
 
@@ -80,7 +80,6 @@ export default function App() {
     let currentChapter = -1;
 
     const ctx = gsap.context(() => {
-
       const timeline = gsap.timeline({
         defaults: {
           ease: "none",
@@ -109,13 +108,16 @@ export default function App() {
         },
 
         scrollTrigger: {
-          trigger: stage.current,
-          start: "top top",
-          end: "+=700%",
-          pin: true,
-          scrub: 1.2,
-          anticipatePin: 1,
-        },
+        trigger: stage.current,
+        start: "top top",
+        end: "+=700%",
+        pin: true,
+        pinSpacing: true,
+        pinType: "fixed",
+        scrub: 1.2,
+        anticipatePin: 1,
+        invalidateOnRefresh: true,
+      },
       });
 
       triggerRef.current = timeline.scrollTrigger;
@@ -129,14 +131,8 @@ export default function App() {
       timeline
         .fromTo(
           ".studio-image",
-          {
-            scale: 1,
-            opacity: 1,
-          },
-          {
-            scale: 1.06,
-            duration: 12,
-          },
+          { scale: 1 },
+          { scale: 1.06, duration: 12 },
           0
         )
 
@@ -200,8 +196,12 @@ export default function App() {
         );
 
       // =====================================
-      // SCENE 03 — DIGITAL INTELLIGENCE
+      // SCENE 03 — PHOTO TO NEURAL SPHERE
       // =====================================
+
+      // The photograph stays hidden here.
+      // Three.js transforms the SAME particles
+      // from the photograph into the sphere.
 
       timeline
         .fromTo(
@@ -249,9 +249,7 @@ export default function App() {
 
         .fromTo(
           ".neural-interface",
-          {
-            opacity: 0,
-          },
+          { opacity: 0 },
           {
             opacity: 1,
             duration: 4,
@@ -270,10 +268,7 @@ export default function App() {
         )
 
         .to(
-          [
-            ".neural-status",
-            ".neural-interface",
-          ],
+          [".neural-status", ".neural-interface"],
           {
             opacity: 0,
             duration: 4,
@@ -324,15 +319,8 @@ export default function App() {
         );
 
       // =====================================
-      // SCENE 05 — CONTINUOUS PORTRAIT ZOOM
+      // SCENE 05 — PORTRAIT TRANSFORMATION
       // =====================================
-
-      // IMPORTANT:
-      // The original studio photograph stays
-      // visible throughout the About section.
-      //
-      // It is not replaced by another image.
-      // This prevents the sudden size reset.
 
       timeline
         .to(
@@ -341,41 +329,29 @@ export default function App() {
             filter: "blur(0px) brightness(1)",
             scale: 2.8,
             xPercent: -12,
-            opacity: 1,
             duration: 8,
-            ease: "power2.inOut",
           },
           65
         )
 
-        // Preserve the final zoomed position.
-
-        .set(
+        .to(
           ".studio-image",
           {
-            scale: 2.8,
-            xPercent: -12,
-            opacity: 1,
+            opacity: 0,
+            duration: 4,
           },
-          73
+          71
         )
-
-        // Reveal the transparent About layer.
 
         .fromTo(
           ".portrait-scene",
-          {
-            opacity: 0,
-          },
+          { opacity: 0 },
           {
             opacity: 1,
-            duration: 1,
+            duration: 4,
           },
-          73
+          70
         )
-
-        // Slide the white panel over the
-        // existing zoomed photograph.
 
         .fromTo(
           ".white-half",
@@ -385,7 +361,6 @@ export default function App() {
           {
             clipPath: "inset(0 0 0 0%)",
             duration: 7,
-            ease: "power2.inOut",
           },
           73
         )
@@ -400,20 +375,15 @@ export default function App() {
             y: 0,
             opacity: 1,
             duration: 5,
-            ease: "power3.out",
           },
           77
         )
 
         .fromTo(
           ".about-text",
-          {
-            opacity: 0,
-            y: 20,
-          },
+          { opacity: 0 },
           {
             opacity: 1,
-            y: 0,
             duration: 4,
           },
           80
@@ -433,7 +403,6 @@ export default function App() {
           {
             clipPath: "inset(0% 0 0 0)",
             duration: 8,
-            ease: "power2.inOut",
           },
           86
         )
@@ -500,12 +469,7 @@ export default function App() {
       lenisRef.current = null;
       triggerRef.current = null;
     };
-
   }, []);
-
-  // =====================================
-  // PROJECT NAVIGATION
-  // =====================================
 
   const changeProject = (direction) => {
     setSelected(
@@ -518,15 +482,9 @@ export default function App() {
   return (
     <main ref={root} className="experience">
 
-      {/* =================================
-          LOADING SCREEN
-      ================================= */}
+      {/* LOADING SCREEN */}
 
-      <div
-        className={`loading ${
-          loaded ? "finished" : ""
-        }`}
-      >
+      <div className={`loading ${loaded ? "finished" : ""}`}>
         <span>ST.</span>
 
         <p>INITIALISING EXPERIENCE</p>
@@ -534,20 +492,14 @@ export default function App() {
         <div className="loading-line" />
       </div>
 
-      {/* =================================
-          NAVIGATION
-      ================================= */}
+      {/* NAVIGATION */}
 
       <header
-        className={`navigation ${
-          chapter >= 4 ? "light" : ""
-        }`}
+        className={`navigation ${chapter >= 4 ? "light" : ""}`}
       >
-
         <button
           className="logo"
           onClick={() => goTo(0)}
-          aria-label="Go to home"
         >
           ST.
         </button>
@@ -557,7 +509,6 @@ export default function App() {
         </div>
 
         <nav>
-
           <button onClick={() => goTo(0)}>
             Home
           </button>
@@ -573,41 +524,29 @@ export default function App() {
           <button onClick={() => goTo(1)}>
             Contact
           </button>
-
         </nav>
-
       </header>
 
-      {/* =================================
-          FULLSCREEN STAGE
-      ================================= */}
+      {/* FULLSCREEN STAGE */}
 
       <div className="stage" ref={stage}>
 
-        {/* ORIGINAL STUDIO PHOTOGRAPH */}
-
         <div className="studio">
-
           <img
             className="studio-image"
             src="/images/hero.png"
             alt="Creative studio portrait"
             fetchPriority="high"
           />
-
         </div>
 
         <div className="vignette" />
 
         <div className="film-grain" />
 
-        {/* THREE.JS PARTICLE EXPERIENCE */}
-
         <Experience progress={progress} />
 
-        {/* =================================
-            SCENE 01 — INTRODUCTION
-        ================================= */}
+        {/* SCENE 01 */}
 
         <div className="intro">
 
@@ -621,15 +560,11 @@ export default function App() {
 
         </div>
 
-        {/* =================================
-            SCENE 02 — DIGITAL IDENTITY
-        ================================= */}
+        {/* SCENE 02 */}
 
         <div className="identity-copy">
 
-          <span>
-            01 — DIGITAL IDENTITY
-          </span>
+          <span>01 — DIGITAL IDENTITY</span>
 
           <h2>
             Sriman
@@ -641,9 +576,7 @@ export default function App() {
 
         </div>
 
-        {/* =================================
-            SCENE 03 — NEURAL SPHERE
-        ================================= */}
+        {/* SCENE 03 — DIGITAL INTELLIGENCE */}
 
         <div className="neural-copy">
 
@@ -652,23 +585,17 @@ export default function App() {
           </span>
 
           <h2>
-
             <span className="neural-mask">
-
               <span className="neural-line">
                 Beyond
               </span>
-
             </span>
 
             <span className="neural-mask">
-
               <span className="neural-line">
                 the <em>Code.</em>
               </span>
-
             </span>
-
           </h2>
 
           <p>
@@ -680,26 +607,17 @@ export default function App() {
         <div className="neural-status">
 
           <div className="status-heading">
-
             <span className="status-dot" />
-
             SYSTEM ONLINE
-
           </div>
 
           <div className="status-divider" />
 
-          <span>
-            NEURAL STRUCTURE / 01
-          </span>
+          <span>NEURAL STRUCTURE / 01</span>
 
-          <span>
-            PARTICLE SYSTEM / ACTIVE
-          </span>
+          <span>PARTICLE SYSTEM / ACTIVE</span>
 
-          <span>
-            SPATIAL COMPUTATION / 3D
-          </span>
+          <span>SPATIAL COMPUTATION / 3D</span>
 
         </div>
 
@@ -723,13 +641,11 @@ export default function App() {
 
         </div>
 
-        {/* =================================
-            SCENE 04 — PROJECT GALLERY
-        ================================= */}
+        {/* SCENE 04 — GALLERY */}
 
         <div
           className="gallery"
-          aria-hidden={chapter !== 3}
+          inert={chapter !== 3 ? true : undefined}
           style={{
             pointerEvents:
               chapter === 3 ? "auto" : "none",
@@ -743,21 +659,17 @@ export default function App() {
           <div className="gallery-track">
 
             {projects.map((project, index) => {
-
               const offset = index - selected;
 
               return (
                 <a
                   key={project.title}
                   className={`gallery-card ${
-                    selected === index
-                      ? "selected"
-                      : ""
+                    selected === index ? "selected" : ""
                   }`}
                   href={project.url}
                   target="_blank"
                   rel="noreferrer"
-                  tabIndex={chapter === 3 ? 0 : -1}
                   style={{
                     transform: `
                       translateX(${offset * 90}%)
@@ -775,15 +687,8 @@ export default function App() {
                   <div className="gallery-card-info">
 
                     <div>
-
-                      <h3>
-                        {project.title}
-                      </h3>
-
-                      <p>
-                        {project.type}
-                      </p>
-
+                      <h3>{project.title}</h3>
+                      <p>{project.type}</p>
                     </div>
 
                     <span>↗</span>
@@ -800,7 +705,6 @@ export default function App() {
 
             <button
               aria-label="Previous project"
-              tabIndex={chapter === 3 ? 0 : -1}
               onClick={() => changeProject(-1)}
             >
               ←
@@ -812,7 +716,6 @@ export default function App() {
 
             <button
               aria-label="Next project"
-              tabIndex={chapter === 3 ? 0 : -1}
               onClick={() => changeProject(1)}
             >
               →
@@ -822,36 +725,27 @@ export default function App() {
 
         </div>
 
-        {/* =================================
-            SCENE 05 — ABOUT
-        ================================= */}
+        {/* SCENE 05 — ABOUT */}
 
         <div className="portrait-scene">
 
-          {/* No replacement colour photograph.
-              The zoomed studio image remains
-              visible underneath this layer. */}
+          <img
+            className="colour-portrait"
+            src="/images/portrait.png"
+            alt="Colour portrait"
+          />
 
           <div className="white-half">
 
-            {/* Use the SAME studio photograph
-                for the monochrome background. */}
-
-            <div className="mono-image-wrapper">
-
-              <img
-                className="mono-portrait"
-                src="/images/hero.png"
-                alt=""
-              />
-
-            </div>
+            <img
+              className="mono-portrait"
+              src="/images/portrait.png"
+              alt=""
+            />
 
             <div className="about-content">
 
-              <span>
-                03 — ABOUT ME
-              </span>
+              <span>03 — ABOUT ME</span>
 
               <h2 className="about-title">
                 Making the
@@ -862,16 +756,14 @@ export default function App() {
               <div className="about-text">
 
                 <p>
-                  I'm Sriman Tarun, a creative
-                  developer, founder of 3T Studios
-                  and MSc Data Science student at
-                  the University of Leicester.
+                  I'm Sriman Tarun, a creative developer,
+                  founder of 3T Studios and MSc Data Science
+                  student at the University of Leicester.
                 </p>
 
                 <p>
-                  Combining technology, data and
-                  design to build memorable
-                  digital experiences.
+                  Combining technology, data and design
+                  to build memorable digital experiences.
                 </p>
 
                 <span>
@@ -886,13 +778,11 @@ export default function App() {
 
         </div>
 
-        {/* =================================
-            SCENE 06 — CONTACT
-        ================================= */}
+        {/* SCENE 06 — CONTACT */}
 
         <div
           className="contact-scene"
-          aria-hidden={chapter !== 5}
+          inert={chapter !== 5 ? true : undefined}
           style={{
             pointerEvents:
               chapter === 5 ? "auto" : "none",
@@ -915,9 +805,7 @@ export default function App() {
 
             </div>
 
-            <h2>
-              Let's create something.
-            </h2>
+            <h2>Let's create something.</h2>
 
             <div className="contact-links">
 
@@ -926,7 +814,6 @@ export default function App() {
                 href="https://www.instagram.com/3t__studios/"
                 target="_blank"
                 rel="noreferrer"
-                tabIndex={chapter === 5 ? 0 : -1}
               >
                 Instagram ↗
               </a>
@@ -936,7 +823,6 @@ export default function App() {
                 href="https://3tstudio.vercel.app/"
                 target="_blank"
                 rel="noreferrer"
-                tabIndex={chapter === 5 ? 0 : -1}
               >
                 Studio ↗
               </a>
@@ -944,7 +830,6 @@ export default function App() {
               <a
                 className="contact-link"
                 href="mailto:3tstudiosltd@gmail.com"
-                tabIndex={chapter === 5 ? 0 : -1}
               >
                 Email ↗
               </a>
@@ -954,7 +839,6 @@ export default function App() {
             <a
               className="contact-button"
               href="mailto:3tstudiosltd@gmail.com"
-              tabIndex={chapter === 5 ? 0 : -1}
             >
               START A CONVERSATION ↗
             </a>
@@ -963,52 +847,31 @@ export default function App() {
 
         </div>
 
-        {/* =================================
-            CHAPTER INDICATOR
-        ================================= */}
+        {/* CHAPTER INDICATOR */}
 
         <div
           className={`chapter-indicator ${
-            chapter === 5 ? "dark" : ""
+            chapter >= 4 ? "dark" : ""
           }`}
         >
-
-          <span>
-            0{chapter + 1} / 06
-          </span>
-
-          <span>
-            {chapters[chapter]}
-          </span>
-
+          <span>0{chapter + 1} / 06</span>
+          <span>{chapters[chapter]}</span>
         </div>
-
-        {/* =================================
-            SCROLL INDICATOR
-        ================================= */}
 
         <div
           className={`scroll-hint ${
             chapter >= 4 ? "dark" : ""
           }`}
         >
-
           {chapter === 5
             ? "END OF EXPERIENCE"
             : "SCROLL TO EXPLORE"}
-
         </div>
 
       </div>
 
-      {/* =================================
-          PROGRESS BAR
-      ================================= */}
-
       <div className="progress-bar">
-
         <div className="progress-fill" />
-
       </div>
 
     </main>
