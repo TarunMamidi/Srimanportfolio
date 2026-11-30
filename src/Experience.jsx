@@ -19,6 +19,9 @@ export default function Experience({ progress }) {
     if (!host) return;
 
     let disposed = false;
+    let lastRenderedProgress = -1;
+    let lastRenderedFrame = -Infinity;
+    let geometryDirty = true;
     let frame;
 
     const mobile = window.innerWidth <= 768;
@@ -31,8 +34,8 @@ export default function Experience({ progress }) {
     // BRIGHTNESS SETTINGS
     // =====================================
 
-    const PHOTO_BRIGHTNESS = 1.25;
-    const PHOTO_DARKNESS = 0.22;
+    const PHOTO_BRIGHTNESS = 2.2;
+    const PHOTO_DARKNESS = 0;
 
     const SPHERE_PARTICLE_SIZE = mobile
       ? 0.045
@@ -59,7 +62,7 @@ export default function Experience({ progress }) {
     try {
       renderer = new THREE.WebGLRenderer({
         alpha: true,
-        antialias: !mobile,
+        antialias: false,
         powerPreference: "high-performance",
       });
     } catch (error) {
@@ -70,7 +73,7 @@ export default function Experience({ progress }) {
     renderer.setPixelRatio(
       Math.min(
         window.devicePixelRatio,
-        mobile ? 1.25 : 1.75
+        mobile ? 1 : 1.5
       )
     );
 
@@ -113,13 +116,13 @@ export default function Experience({ progress }) {
     );
 
     gradient.addColorStop(
-      0.45,
+      0.65,
       "rgba(255,255,255,1)"
     );
 
     gradient.addColorStop(
-      0.75,
-      "rgba(255,255,255,0.85)"
+      0.85,
+      "rgba(255,255,255,0.7)"
     );
 
     gradient.addColorStop(
@@ -146,6 +149,7 @@ export default function Experience({ progress }) {
     let portraitPositions;
     let scatteredPositions;
     let spherePositions;
+    let capPositions;
 
     let particleDelays;
     let particlePhases;
@@ -199,7 +203,7 @@ export default function Experience({ progress }) {
         document.createElement("canvas");
 
       const density =
-        width <= 768 ? 65000 : 110000;
+        width <= 768 ? 30000 : 65000;
 
       canvas.width = Math.max(
         1,
@@ -264,7 +268,7 @@ export default function Experience({ progress }) {
 
       photoParticleSize =
         (portraitWidth / canvas.width) *
-        1.55;
+        1.65;
 
       // Remove previous particles on resize.
 
@@ -320,13 +324,8 @@ export default function Experience({ progress }) {
           const alpha =
             pixels[index + 3] / 255;
 
-          const brightness =
-            (r + g + b) / 3;
 
-          if (
-            brightness < 0.008 ||
-            alpha < 0.1
-          ) {
+          if (alpha < 0.1) {
             continue;
           }
 
@@ -413,6 +412,7 @@ export default function Experience({ progress }) {
       // ===================================
 
       const sphereRadius = 3.15;
+      capPositions = new Float32Array(particleCount * 3);
 
       for (
         let i = 0;
@@ -444,6 +444,36 @@ export default function Experience({ progress }) {
           Math.sin(angle) *
           radius *
           sphereRadius;
+
+        // Mortarboard: square board, crown and hanging tassel.
+        const u = (i * 0.61803398875) % 1;
+        const v = (i * 0.754877666) % 1;
+        const w = (i * 0.569840291) % 1;
+        const part = i % 100;
+        let cx, cy, cz;
+        if (part < 62) {
+          const x = (u - 0.5) * 4.6;
+          const z = (v - 0.5) * 4.6;
+          cx = (x + z) * Math.SQRT1_2;
+          cz = (z - x) * Math.SQRT1_2;
+          cy = 0.75 + (w - 0.5) * 0.13;
+        } else if (part < 92) {
+          const angle = u * Math.PI * 2;
+          cx = Math.cos(angle) * 1.38;
+          cz = Math.sin(angle) * 1.38;
+          cy = -0.85 + v * 1.6;
+        } else if (part < 97) {
+          cx = 3.15 * Math.min(1, u * 2);
+          cz = 0.04 * Math.sin(v * 6.28);
+          cy = u < 0.5 ? 0.84 : 0.84 - (u - 0.5) * 3.8;
+        } else {
+          cx = 3.15 + (v - 0.5) * 0.25;
+          cy = -1.06 - u * 0.65;
+          cz = (w - 0.5) * 0.25;
+        }
+        capPositions[j] = cx;
+        capPositions[j + 1] = cy * 0.86 - cz * 0.51;
+        capPositions[j + 2] = cy * 0.51 + cz * 0.86;
 
         particleDelays[i] =
           Math.random() * 0.24;
@@ -660,6 +690,7 @@ export default function Experience({ progress }) {
       signalPoints.visible = false;
 
       scene.add(signalPoints);
+      geometryDirty = true;
     };
 
     image.onload = buildParticles;
@@ -729,6 +760,21 @@ export default function Experience({ progress }) {
         Number(progress?.current) || 0
       );
 
+      const now = performance.now();
+      const active = p > 0.12 && p < 0.50;
+      const wasActive = lastRenderedProgress > 0.12 && lastRenderedProgress < 0.50;
+      const rotating = p > 0.29 && p < 0.50 && !reducedMotion;
+      const cameraMoving = camera.aspect >= 1 && (
+        Math.abs(pointer.x * 0.18 - camera.position.x) > 0.0005 ||
+        Math.abs(pointer.y * 0.12 - camera.position.y) > 0.0005
+      );
+      if (!geometryDirty && !active && !wasActive) return;
+      if (!geometryDirty && !rotating && !cameraMoving && p === lastRenderedProgress) return;
+      if (!geometryDirty && mobile && active && now - lastRenderedFrame < 1000 / 40 - 1) return;
+      geometryDirty = false;
+      lastRenderedProgress = p;
+      lastRenderedFrame = now;
+
       if (particles) {
 
         // ===============================
@@ -739,7 +785,7 @@ export default function Experience({ progress }) {
           smooth(0.12, 0.20, p);
 
         const fadeOut =
-          1 - smooth(0.45, 0.50, p);
+          1 - smooth(0.475, 0.50, p);
 
         const opacity =
           fadeIn * fadeOut;
@@ -791,8 +837,14 @@ export default function Experience({ progress }) {
         const morphProgress =
           smooth(0.29, 0.39, p);
 
+
+
         const dissolve =
-          smooth(0.44, 0.50, p);
+          smooth(0.485, 0.50, p);
+        const capMorph = smooth(0.405, 0.445, p);
+        const capAngle = Math.sin(time * 0.65) * 0.35;
+        const capCos = Math.cos(capAngle);
+        const capSin = Math.sin(capAngle);
 
         const visibleHeight =
           2 *
@@ -832,7 +884,7 @@ export default function Experience({ progress }) {
 
         const sphereOffsetY =
           isPortrait
-            ? visibleHeight * 0.12
+            ? visibleHeight * (0.12 + 0.13 * capMorph)
             : 0.15;
 
         // ===============================
@@ -909,6 +961,14 @@ export default function Experience({ progress }) {
               assemble
             );
 
+            // Avoid sphere and trigonometry calculations before morphing.
+            if (morphProgress === 0 && dissolve === 0) {
+              currentPositions[j] = photoX;
+              currentPositions[j + 1] = photoY;
+              currentPositions[j + 2] = photoZ;
+              continue;
+            }
+
             const delay =
               particleDelays[i];
 
@@ -947,16 +1007,13 @@ export default function Experience({ progress }) {
               sy * sinX +
               rotatedZ * cosX;
 
-            const targetX =
-              rotatedX * sphereScale +
-              sphereOffsetX;
+            const ix = capPositions[j];
+            const iz = capPositions[j + 2];
+            const targetX = lerp(rotatedX, ix * capCos - iz * capSin, capMorph) * sphereScale + sphereOffsetX;
 
-            const targetY =
-              tiltedY * sphereScale +
-              sphereOffsetY;
+            const targetY = lerp(tiltedY, capPositions[j + 1], capMorph) * sphereScale + sphereOffsetY;
 
-            const targetZ =
-              tiltedZ * sphereScale;
+            const targetZ = lerp(tiltedZ, ix * capSin + iz * capCos, capMorph) * sphereScale;
 
             // Smooth curved particle paths.
 
@@ -1033,7 +1090,7 @@ export default function Experience({ progress }) {
           smooth(0.365, 0.40, p) *
           (
             1 -
-            smooth(0.44, 0.48, p)
+            smooth(0.405, 0.435, p)
           );
 
         if (
@@ -1185,6 +1242,7 @@ export default function Experience({ progress }) {
 
       lastWidth = width;
       lastHeight = height;
+      geometryDirty = true;
 
       camera.aspect =
         width / height;
@@ -1194,7 +1252,7 @@ export default function Experience({ progress }) {
       renderer.setPixelRatio(
         Math.min(
           window.devicePixelRatio,
-          width <= 768 ? 1.25 : 1.75
+          width <= 768 ? 1 : 1.5
         )
       );
 
@@ -1219,10 +1277,7 @@ export default function Experience({ progress }) {
 
     resizeObserver.observe(host);
 
-    window.addEventListener(
-      "resize",
-      resize
-    );
+
 
     resize();
 
@@ -1239,10 +1294,7 @@ export default function Experience({ progress }) {
 
       resizeObserver.disconnect();
 
-      window.removeEventListener(
-        "resize",
-        resize
-      );
+
 
       window.removeEventListener(
         "pointermove",

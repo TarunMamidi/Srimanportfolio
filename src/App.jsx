@@ -39,6 +39,7 @@ const chapters = [
   "Introduction",
   "Digital Identity",
   "Digital Intelligence",
+  "Education",
   "Selected Work",
   "About",
   "Contact",
@@ -161,9 +162,10 @@ export default function App() {
           const next =
             p < 0.16 ? 0 :
             p < 0.30 ? 1 :
-            p < 0.49 ? 2 :
-            p < 0.68 ? 3 :
-            p < 0.86 ? 4 : 5;
+            p < 0.43 ? 2 :
+            p < 0.49 ? 3 :
+            p < 0.68 ? 4 :
+            p < 0.86 ? 5 : 6;
 
           if (next !== currentChapter) {
             currentChapter = next;
@@ -273,7 +275,7 @@ export default function App() {
 
       timeline
         .fromTo(
-          ".neural-copy",
+          ".neural-copy:not(.education-copy)",
           {
             opacity: 0,
             y: 40,
@@ -326,13 +328,13 @@ export default function App() {
         )
 
         .to(
-          ".neural-copy",
+          ".neural-copy:not(.education-copy)",
           {
             opacity: 0,
             y: -30,
             duration: 4,
           },
-          45
+          40
         )
 
         .to(
@@ -341,8 +343,11 @@ export default function App() {
             opacity: 0,
             duration: 4,
           },
-          45
-        );
+          40
+        )
+        .fromTo(".education-copy", { opacity: 0, y: 18 },
+          { opacity: 1, y: 0, duration: 2 }, 43)
+        .to(".education-copy", { opacity: 0, y: -18, duration: 2 }, 47);
 
       // =====================================
       // SCENE 04 — PROJECT GALLERY
@@ -653,7 +658,7 @@ export default function App() {
       {/* NAVIGATION */}
 
       <header
-        className={`navigation ${chapter >= 4 ? "light" : ""}`}
+        className={`navigation ${chapter >= 5 ? "light" : ""}`}
       >
         <button
           className="logo"
@@ -666,9 +671,10 @@ export default function App() {
           INDEPENDENT CREATIVE DEVELOPER
         </div>
 
-        <nav>
+        <nav style={{ gap: "clamp(5px, 1.4vw, 24px)" }}>
           <ScrambleNavButton label="Home" onClick={() => goTo(0)} />
 
+          <ScrambleNavButton label="Education" onClick={() => goTo(0.455)} />
           <ScrambleNavButton label="Work" onClick={() => goTo(0.56)} />
 
           <ScrambleNavButton label="About" onClick={() => goTo(0.83)} />
@@ -679,6 +685,7 @@ export default function App() {
 
       {/* FULLSCREEN STAGE */}
 
+      <style>{`@media (max-width: 768px) { .navigation nav button { font-size: clamp(9px, 2.8vw, 13px); } .navigation .nav-center { display: none; } .education-copy { bottom: 10%; } }`}</style>
       <div className="stage" ref={stage}>
 
         <div className="studio">
@@ -791,14 +798,23 @@ export default function App() {
 
         </div>
 
+        <div className="neural-copy education-copy" style={{ opacity: 0, pointerEvents: "none" }}>
+          <span className="neural-label">03 — ACADEMIC JOURNEY</span>
+          <h2 style={{ fontSize: "clamp(28px, 4.5vw, 72px)", marginTop: 12 }}><span className="neural-mask">Knowledge</span><span className="neural-mask"><em>in Motion.</em></span></h2>
+          <div style={{ display: "grid", gap: 14, marginTop: 18, maxWidth: 340, fontSize: "clamp(12px, 1.2vw, 17px)", lineHeight: 1.4 }}>
+            <div><span style={{ color: "#d9b77b", fontSize: 11 }}>2026 — PRESENT · UK</span><br/><strong>University of Leicester</strong><br/>MSc Data Science with Industry</div>
+            <div><span style={{ color: "#d9b77b", fontSize: 11 }}>UNDERGRADUATE · INDIA</span><br/><strong>Vishnu Institute of Technology</strong><br/>B.Tech Electronics and Communication Engineering<br/>CGPA 8</div>
+          </div>
+        </div>
+
         {/* SCENE 04 — GALLERY */}
 
         <div
           className="gallery"
-          inert={chapter !== 3 ? true : undefined}
+          inert={chapter !== 4 ? true : undefined}
           style={{
             pointerEvents:
-              chapter === 3 ? "auto" : "none",
+              chapter === 4 ? "auto" : "none",
           }}
         >
 
@@ -932,10 +948,10 @@ export default function App() {
 
         <div
           className="contact-scene"
-          inert={chapter !== 5 ? true : undefined}
+          inert={chapter !== 6 ? true : undefined}
           style={{
             pointerEvents:
-              chapter === 5 ? "auto" : "none",
+              chapter === 6 ? "auto" : "none",
           }}
         >
 
@@ -1001,19 +1017,19 @@ export default function App() {
 
         <div
           className={`chapter-indicator ${
-            chapter >= 4 ? "dark" : ""
+            chapter >= 5 ? "dark" : ""
           }`}
         >
-          <span>0{chapter + 1} / 06</span>
+          <span>0{chapter + 1} / 07</span>
           <span>{chapters[chapter]}</span>
         </div>
 
         <div
           className={`scroll-hint ${
-            chapter >= 4 ? "dark" : ""
+            chapter >= 5 ? "dark" : ""
           }`}
         >
-          {chapter === 5
+          {chapter === 6
             ? "END OF EXPERIENCE"
             : "SCROLL TO EXPLORE"}
         </div>
