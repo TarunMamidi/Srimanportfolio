@@ -44,6 +44,45 @@ const chapters = [
   "Contact",
 ];
 
+function ScrambleNavButton({ label, onClick }) {
+  const [text, setText] = useState(label);
+  const timer = useRef(null);
+  useEffect(() => () => clearInterval(timer.current), []);
+
+  const scramble = () => {
+    clearInterval(timer.current);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setText(label);
+      return;
+    }
+    const symbols = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+−×/*<>·";
+    let frame = 0;
+    const total = 18;
+    const tick = () => {
+      const revealed = Math.floor(frame / total * label.length);
+      setText(Array.from(label, (char, index) =>
+        index < revealed ? char : symbols[Math.floor(Math.random() * symbols.length)]
+      ).join(""));
+      if (++frame > total) {
+        clearInterval(timer.current);
+        setText(label);
+      }
+    };
+    tick();
+    timer.current = setInterval(tick, 28);
+  };
+
+  return (
+    <button aria-label={label} onPointerEnter={scramble} onFocus={scramble}
+      onClick={(event) => { scramble(); onClick(event); }}>
+      <span style={{ display: "inline-grid", textAlign: "center" }} aria-hidden="true">
+        <span style={{ gridArea: "1 / 1", visibility: "hidden" }}>{label}</span>
+        <span style={{ gridArea: "1 / 1", width: 0, minWidth: "100%", whiteSpace: "nowrap" }}>{text}</span>
+      </span>
+    </button>
+  );
+}
+
 export default function App() {
   const root = useRef(null);
   const stage = useRef(null);
@@ -628,21 +667,13 @@ export default function App() {
         </div>
 
         <nav>
-          <button onClick={() => goTo(0)}>
-            Home
-          </button>
+          <ScrambleNavButton label="Home" onClick={() => goTo(0)} />
 
-          <button onClick={() => goTo(0.56)}>
-            Work
-          </button>
+          <ScrambleNavButton label="Work" onClick={() => goTo(0.56)} />
 
-          <button onClick={() => goTo(0.83)}>
-            About
-          </button>
+          <ScrambleNavButton label="About" onClick={() => goTo(0.83)} />
 
-          <button onClick={() => goTo(1)}>
-            Contact
-          </button>
+          <ScrambleNavButton label="Contact" onClick={() => goTo(1)} />
         </nav>
       </header>
 
@@ -948,7 +979,7 @@ export default function App() {
 
               <a
                 className="contact-link"
-                href="mailto:tarunmamidi8@gmail.com"
+                href="mailto:3tstudiosltd@gmail.com"
               >
                 Email ↗
               </a>
@@ -957,7 +988,7 @@ export default function App() {
 
             <a
               className="contact-button"
-              href="mailto:tarunmamidi8@gmail.com"
+              href="mailto:3tstudiosltd@gmail.com"
             >
               START A CONVERSATION ↗
             </a>
